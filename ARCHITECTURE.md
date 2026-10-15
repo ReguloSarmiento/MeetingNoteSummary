@@ -1,6 +1,6 @@
 # System Architecture & Design Specification
 
-This document details the Clean Architecture, component relationships, data flow pipelines, and design decisions implemented in the **Meeting Note Summary** codebase.
+This document details the Clean Architecture, component relationships, data flow pipelines, database schema, and design decisions implemented in the **Meeting Note Summary** codebase.
 
 ---
 
@@ -63,7 +63,7 @@ The codebase is organized into **Presentation (UI)**, **Domain**, and **Data** l
 
 ---
 
-## 2. Standard Flowchart Diagram
+## 2. Component Interaction Diagram
 
 ```mermaid
 flowchart TD
@@ -137,7 +137,7 @@ flowchart TD
 1. **User Action**: Tap **Start Recording** in `MeetingScreen`.
 2. **Audio Engine**: `MeetingViewModel` starts `AudioRecordingService` (`FOREGROUND_SERVICE_MICROPHONE`) and launches `AudioRecorder` capturing 16kHz 16-bit PCM audio on `Dispatchers.IO`.
 3. **Real-time WebSocket Streaming**: PCM byte chunks are pushed via `SharedFlow` to `DeepgramLiveStreamer`, which streams audio to Deepgram Nova-3 API over WebSockets.
-4. **Resilient Chunk Buffer**: If network drops briefly, audio chunks are cached in a 60-element ring-buffer (~3-5s). The client auto-reconnects using exponential backoff and flushes buffered chunks upon reconnection.
+4. **Resilient Chunk Buffer**: If network drops briefly, audio chunks are cached in a 60-element ring-buffer (~3–5s). The client auto-reconnects using exponential backoff and flushes buffered chunks upon reconnection.
 5. **UI Rendering**: Live hypothesis transcript snippets are emitted to `MeetingViewModel` and rendered in real-time.
 
 ### B. Post-Meeting Analysis & Offline Sync Pipeline
@@ -148,7 +148,89 @@ flowchart TD
 
 ---
 
-## 4. Component Responsibility Matrix
+## 4. Database Schema & Entity Relationships
+
+The local persistence layer utilizes **Room SQLite** with strong relational integrity and cascade-deletion semantics.
+
+```mermaid
+erDiagram
+    meetings ||--o{ transcript_turns : "contains (CASCADE)"
+    meetings {
+        INTEGER id PK "Auto-generated ID"
+        TEXT title "Session Title"
+        INTEGER timestamp "Epoch milliseconds"
+        TEXT transcript "Full raw transcript"
+        TEXT summary "AI generated summary"
+        TEXT topics "JSON list of strings"
+        TEXT intents "JSON list of action items"
+        TEXT audioFilePath "Local WAV file path"
+        INTEGER durationSeconds "Duration in seconds"
+        TEXT status "COMPLETED | PENDING_ANALYSIS | FAILED"
+    }
+    transcript_turns {
+        INTEGER id PK "Auto-generated Turn ID"
+        INTEGER meetingId FK "References meetings(id)"
+        INTEGER speakerId "Speaker identifier (0, 1, 2...)"
+        TEXT text "Spoken utterance content"
+        REAL startSecs "Start offset in seconds"
+        REAL endSecs "End offset in seconds"
+    }
+```
+
+* **Relational Integrity**: `transcript_turns.meetingId` references `meetings.id` with `onDelete = ForeignKey.CASCADE`. Deleting a meeting automatically purges all child speaker turns.
+* **Query Performance**: An index on `transcript_turns(meetingId)` ensures $O(1)$ lookup times when loading full meeting transcripts.
+* **Atomic Transactions**: `MeetingDao.insertMeetingWithTurns` executes within `@Transaction`, preventing orphaned records if a write is interrupted.
+
+---
+
+## 5. Audio Capture & Processing Pipeline
+
+```
+  [Microphone Input]
+          │
+          ▼
+    AudioRecord (16,000 Hz, 16-bit Mono Linear PCM, 1024-byte chunks)
+          │
+          ├───────────────────────────────────────────────────────┐
+          ▼                                                       ▼
+[RMS Amplitude Calculation]                                [File Output Stream]
+          │                                                       │
+  20 * log10(RMS / 32767)                                     raw.pcm
+          │                                                       │
+          ▼                                                       ▼
+[Normalized 0.0 - 1.0 Flow]                                [WavConverter]
+          │                                                       │
+  Canvas Waveform UI                                       44-byte RIFF Header
+                                                                  │
+                                                                  ▼
+                                                             meeting.wav
+```
+
+1. **Audio Parameters**:
+   - Sample Rate: `16,000 Hz` (optimal for Deepgram Nova-3 acoustic models).
+   - Channel: `CHANNEL_IN_MONO`.
+   - Encoding: `ENCODING_PCM_16BIT`.
+2. **Real-time Amplitude Meter**:
+   - Calculated for every chunk using Root Mean Square (RMS):
+     $$\text{RMS} = \sqrt{\frac{1}{N} \sum_{i=0}^{N-1} x[i]^2}$$
+   - Converted to normalized decibel amplitude for fluid waveform animation in Compose.
+3. **WAV Header Specification**:
+   - `WavConverter` writes a standard little-endian 44-byte RIFF/WAVE header directly around raw PCM data, ensuring compatibility with Android's Media3 ExoPlayer and standard audio tools.
+
+---
+
+## 6. Resilience, Fallback & Error Recovery
+
+| Failure Scenario | Mitigation Strategy | Result |
+| :--- | :--- | :--- |
+| **Brief Wi-Fi / Cell drop during live recording** | 60-chunk ring buffer caches up to ~5s of PCM audio; WebSocket auto-reconnects with exponential backoff. | Zero lost audio tokens; seamless streaming recovery. |
+| **No Internet when stopping meeting** | Audio is already saved locally as `.wav`; record saved in Room as `PENDING_ANALYSIS`; WorkManager `MeetingAnalysisWorker` is enqueued with `NetworkType.CONNECTED`. | Meeting is safe; analysis automatically runs in background once online. |
+| **AI Intelligence API endpoint partial failure** | Multi-tier fallback in `DeepgramIntelligenceClient`: if summarization/intents request fails, client falls back to pure transcription + diarization. | User still receives accurate transcripts and audio even during AI provider degradation. |
+| **App backgrounded / Screen locked** | `AudioRecordingService` runs as a foreground service with `FOREGROUND_SERVICE_MICROPHONE` type and persistent notification. | Recording is never killed by Android OS battery optimization. |
+
+---
+
+## 7. Component Responsibility Matrix
 
 | Component | Layer | Description |
 | :--- | :--- | :--- |
