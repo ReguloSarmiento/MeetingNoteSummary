@@ -1,0 +1,30 @@
+*.iml
+.gradle
+/local.properties
+local.properties
+*.key
+*.keystore
+*.jks
+
+# IDE and Editor
+.idea/
+.vscode/
+
+# Build artifacts
+/build
+app/build
+build/
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Agent files
+.agent/
+.artifacts/
+
