@@ -14,8 +14,17 @@ Captures high-fidelity live microphone audio in real-time, streams speech tokens
 
 ---
 
+## 📸 App Screenshots
+
+| 1. Saved Meetings & Search | 2. Live Recording & Waveform | 3. AI Insights & Tasks (Dark) | 4. AI Insights & Tasks (Light) |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01_history_screen.png" width="220" alt="Meeting History Screen"/> | <img src="docs/screenshots/02_live_recording.png" width="220" alt="Live Recording Screen"/> | <img src="docs/screenshots/03_meeting_insights.png" width="220" alt="Meeting Insights Screen (Dark)"/> | <img src="docs/screenshots/04_meeting_insights_light.png" width="220" alt="Meeting Insights Screen (Light)"/> |
+
+---
+
 ## 📑 Table of Contents
 
+- [App Screenshots](#-app-screenshots)
 - [Key Features](#-key-features)
 - [System Architecture](#-system-architecture)
 - [Prerequisites & Setup](#-prerequisites--setup)
