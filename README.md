@@ -1,11 +1,11 @@
 # Meeting Note Summary (Android)
 
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20%2F%20Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![Min SDK](https://img.shields.io/badge/Min%20SDK-24-blue?style=flat-square)](https://developer.android.com/about/versions/nougat)
-[![Target SDK](https://img.shields.io/badge/Target%20SDK-37-blue?style=flat-square)](https://developer.android.com/about/versions/15)
-[![AI Engine](https://img.shields.io/badge/AI-Deepgram%20Nova--3-13EF93?style=flat-square)](https://deepgram.com)
+[![Target SDK](https://img.shields.io/badge/Target%20SDK-37-blue?style=flat-square)](https://developer.android.com)
+[![AI Engine](https://img.shields.io/badge/AI-Deepgram%20Nova--3%20%2F%20Nova--2-13EF93?style=flat-square)](https://deepgram.com)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](LICENSE)
 
 A production-grade Android application built with **Jetpack Compose**, **Material 3 Adaptive**, **Room Database**, **WorkManager**, and **Deepgram AI Voice Intelligence**. 
@@ -34,7 +34,7 @@ Captures high-fidelity live microphone audio in real-time, streams speech tokens
 * **Real-time Live Audio Streaming**: Captures 16kHz 16-bit PCM microphone audio and streams tokens via Deepgram Nova-3 WebSockets with a dynamic, real-time audio waveform visualizer.
 * **Resilient Audio Buffer**: Features a 60-chunk ring buffer (~3–5s audio cache) and exponential backoff auto-reconnecting WebSocket stream during brief network interruptions.
 * **Offline-First & Background Sync**: Automatically saves audio files locally as `PENDING_ANALYSIS`. Uses **WorkManager** (`NetworkType.CONNECTED`) to automatically process pending recordings when network connectivity is restored.
-* **Diarized Speaker Turns & AI Insights**: Extracts full-text summaries, key topics chips, actionable next-step checklists, and distinct speaker turns ("Speaker A", "Speaker B") with precise sub-second timestamps.
+* **Diarized Speaker Turns & AI Insights**: Extracts full-text summaries, key topics chips, actionable next-step checklists, and distinct speaker turns ("Speaker A", "Speaker B") with precise sub-second timestamps (via Deepgram Nova-2 REST intelligence).
 * **Adaptive Multi-Pane Navigation**: Built on **Jetpack Navigation 3** and **Material 3 Adaptive Layouts** (`ListDetailSceneStrategy`), seamlessly scaling across compact phones, foldables, and large tablet displays.
 * **Interactive Media Player**: Integrated **Jetpack Media3 ExoPlayer** bottom bar with playback speed adjustment (1.0x – 2.0x), 15s forward/rewind skips, and audio waveform seeking.
 * **Instant Search & Export**: Real-time meeting search by title or topic, one-tap copy-to-clipboard actions, and native Android share sheet integration.
@@ -58,8 +58,10 @@ For comprehensive diagrams, sequence flows, and component matrices, refer to [AR
 ### Requirements
 - **Android Studio**: Android Studio Ladybug (2024.2.1) or newer.
 - **JDK**: Java 17 or Java 21.
-- **Android SDK**: Min SDK **24** (Android 7.0+) | Target SDK **37** (Android 15+).
+- **Android SDK**: Min SDK **24** (Android 7.0+) | Target SDK **37** (Android 16+ / Preview).
 - **Deepgram API Key**: Free API key from the [Deepgram Console](https://console.deepgram.com/).
+  * Live transcription uses **Deepgram Nova-3** over WebSockets.
+  * Post-meeting intelligence analysis (summary, topics, action items, diarization) uses **Deepgram Nova-2** REST endpoints.
 
 ### Quick Setup
 

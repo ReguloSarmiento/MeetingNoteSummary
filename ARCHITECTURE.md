@@ -189,13 +189,13 @@ erDiagram
   [Microphone Input]
           │
           ▼
-    AudioRecord (16,000 Hz, 16-bit Mono Linear PCM, 1024-byte chunks)
+    AudioRecord (16,000 Hz, 16-bit Mono Linear PCM, dynamic buffer via getMinBufferSize)
           │
           ├───────────────────────────────────────────────────────┐
           ▼                                                       ▼
-[RMS Amplitude Calculation]                                [File Output Stream]
+[Peak Sample Calculation]                                  [File Output Stream]
           │                                                       │
-  20 * log10(RMS / 32767)                                     raw.pcm
+  max(|(high << 8) | low|) / 32768.0                          raw.pcm
           │                                                       │
           ▼                                                       ▼
 [Normalized 0.0 - 1.0 Flow]                                [WavConverter]
@@ -207,14 +207,18 @@ erDiagram
 ```
 
 1. **Audio Parameters**:
-   - Sample Rate: `16,000 Hz` (optimal for Deepgram Nova-3 acoustic models).
+   - Sample Rate: `16,000 Hz` (optimal for Deepgram acoustic models).
    - Channel: `CHANNEL_IN_MONO`.
    - Encoding: `ENCODING_PCM_16BIT`.
+   - Buffer Sizing: Dynamically computed via `AudioRecord.getMinBufferSize(16000, CHANNEL_IN_MONO, ENCODING_PCM_16BIT)`.
 2. **Real-time Amplitude Meter**:
-   - Calculated for every chunk using Root Mean Square (RMS):
-     $$\text{RMS} = \sqrt{\frac{1}{N} \sum_{i=0}^{N-1} x[i]^2}$$
-   - Converted to normalized decibel amplitude for fluid waveform animation in Compose.
-3. **WAV Header Specification**:
+   - Zero-allocation hot path using direct bit-shifting:
+     $$\text{Sample} = |(\text{high} \ll 8) \lor \text{low}|, \quad \text{Amplitude} = \min\left(1.0, \frac{\max(\text{Sample})}{32768.0}\right)$$
+   - Emitted via `SharedFlow<Float>` (`extraBufferCapacity = 16`, `DROP_OLDEST`) to drive fluid Canvas waveform animations in Compose.
+3. **Deepgram AI Model Strategy**:
+   - **Live Streaming**: Leverages **Deepgram Nova-3** (`ListenV1Model.NOVA3`) over WebSockets for low-latency interim and final speech recognition tokens.
+   - **Batch Intelligence**: Leverages **Deepgram Nova-2** REST endpoints for post-meeting summarization, key topics, action items/intents, and speaker diarization.
+4. **WAV Header Specification**:
    - `WavConverter` writes a standard little-endian 44-byte RIFF/WAVE header directly around raw PCM data, ensuring compatibility with Android's Media3 ExoPlayer and standard audio tools.
 
 ---
