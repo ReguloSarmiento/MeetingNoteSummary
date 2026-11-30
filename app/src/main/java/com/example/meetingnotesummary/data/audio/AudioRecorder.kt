@@ -118,8 +118,9 @@ class AudioRecorder @Inject constructor() {
 
                     val read = audioRecord.read(buffer, 0, buffer.size)
                     if (read > 0) {
-                        val chunk = buffer.copyOf(read)
-                        outputStream?.write(chunk)
+                        outputStream?.write(buffer, 0, read)
+
+                        val chunk = if (read == buffer.size) buffer.copyOf() else buffer.copyOf(read)
                         onAudioChunk?.invoke(chunk)
 
                         // Non-blocking emissions using tryEmit to prevent backpressure bottlenecks

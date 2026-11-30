@@ -78,6 +78,8 @@ class MeetingViewModel @Inject constructor(
         viewModelScope.launch {
             deepgramLiveStreamer.streamingState.collect { state ->
                 val isConnected = state is LiveStreamingState.Connected
+                val isReconnecting = state is LiveStreamingState.Reconnecting
+                val reconnectAttempt = if (state is LiveStreamingState.Reconnecting) state.attempt else 0
                 val errorMsg = if (state is LiveStreamingState.Error) {
                     state.throwable.message ?: "Streaming connection error"
                 } else null
@@ -85,6 +87,8 @@ class MeetingViewModel @Inject constructor(
                 _uiState.update { current ->
                     current.copy(
                         isStreaming = isConnected,
+                        isReconnecting = isReconnecting,
+                        reconnectAttempt = reconnectAttempt,
                         errorMessage = errorMsg ?: current.errorMessage
                     )
                 }
@@ -122,7 +126,8 @@ class MeetingViewModel @Inject constructor(
         val apiKey = apiKeyProvider.getDeepgramApiKey().getOrElse { error ->
             _uiState.update { current ->
                 current.copy(
-                    errorMessage = error.message ?: "Deepgram API key is missing. Please set DEEPGRAM_API_KEY in local.properties."
+                    showApiKeyDialog = true,
+                    errorMessage = error.message ?: "Deepgram API key is missing. Please configure your API key."
                 )
             }
             return
@@ -330,6 +335,8 @@ class MeetingViewModel @Inject constructor(
 data class MeetingUiState(
     val isRecording: Boolean = false,
     val isStreaming: Boolean = false,
+    val isReconnecting: Boolean = false,
+    val reconnectAttempt: Int = 0,
     val isPaused: Boolean = false,
     val isAnalyzing: Boolean = false,
     val recordingSeconds: Long = 0L,
@@ -337,5 +344,6 @@ data class MeetingUiState(
     val transcripts: List<String> = emptyList(),
     val interimTranscript: String = "",
     val intelligenceResult: MeetingIntelligence? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val showApiKeyDialog: Boolean = false
 )

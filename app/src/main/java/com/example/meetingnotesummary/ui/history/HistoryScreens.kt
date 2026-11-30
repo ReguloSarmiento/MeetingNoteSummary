@@ -26,11 +26,11 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +57,7 @@ fun MeetingHistoryScreen(
     onStartNewSummary: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val meetings by viewModel.meetings.collectAsState()
+    val meetings by viewModel.meetings.collectAsStateWithLifecycle()
     MeetingHistoryContent(
         meetings = meetings,
         onSelectMeeting = onSelectMeeting,
@@ -409,7 +409,7 @@ fun MeetingHistoryDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var renameText by remember(uiState.selectedMeeting) {
