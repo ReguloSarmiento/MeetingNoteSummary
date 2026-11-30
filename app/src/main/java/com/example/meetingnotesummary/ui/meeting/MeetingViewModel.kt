@@ -43,6 +43,14 @@ class MeetingViewModel @Inject constructor(
      */
     val uiState: StateFlow<MeetingUiState> = _uiState.asStateFlow()
 
+    private val _audioLevel = MutableStateFlow(0f)
+
+    /**
+     * Dedicated high-frequency StateFlow exposing current peak audio amplitude (0.0f..1.0f) for the visualizer.
+     * Separated from [uiState] to prevent high-frequency root screen recompositions.
+     */
+    val audioLevel: StateFlow<Float> = _audioLevel.asStateFlow()
+
     private var currentRecordingFile: File? = null
     private var timerJob: Job? = null
     private var analysisJob: Job? = null
@@ -92,15 +100,13 @@ class MeetingViewModel @Inject constructor(
             }
         }
 
-        // Collect audio level amplitude for live waveform visualizer
+        // Collect audio level amplitude for live waveform visualizer (emitted to dedicated StateFlow)
         viewModelScope.launch {
             audioRecorder.audioLevelFlow.collect { level ->
-                _uiState.update { current ->
-                    if (current.isRecording && !current.isPaused) {
-                        current.copy(audioLevel = level)
-                    } else {
-                        current.copy(audioLevel = 0f)
-                    }
+                if (_uiState.value.isRecording && !_uiState.value.isPaused) {
+                    _audioLevel.value = level
+                } else {
+                    _audioLevel.value = 0f
                 }
             }
         }
@@ -122,6 +128,7 @@ class MeetingViewModel @Inject constructor(
             return
         }
 
+        _audioLevel.value = 0f
         _uiState.update { current ->
             current.copy(
                 isRecording = true,
@@ -158,6 +165,7 @@ class MeetingViewModel @Inject constructor(
     fun pauseMeeting() {
         if (!_uiState.value.isRecording || _uiState.value.isPaused) return
         audioRecorder.pauseRecording()
+        _audioLevel.value = 0f
         _uiState.update { it.copy(isPaused = true, audioLevel = 0f) }
     }
 
@@ -180,6 +188,7 @@ class MeetingViewModel @Inject constructor(
         audioRecorder.stopRecording()
         deepgramLiveStreamer.stopStreaming()
         AudioRecordingService.stopService(application)
+        _audioLevel.value = 0f
 
         // Delete temporary PCM recording file if created
         currentRecordingFile?.let { file ->
@@ -203,6 +212,7 @@ class MeetingViewModel @Inject constructor(
         deepgramLiveStreamer.stopStreaming()
         AudioRecordingService.stopService(application)
         currentRecordingFile = null
+        _audioLevel.value = 0f
         _uiState.update { MeetingUiState() }
     }
 
@@ -218,6 +228,7 @@ class MeetingViewModel @Inject constructor(
         audioRecorder.stopRecording()
         deepgramLiveStreamer.stopStreaming()
         AudioRecordingService.stopService(application)
+        _audioLevel.value = 0f
 
         _uiState.update {
             it.copy(

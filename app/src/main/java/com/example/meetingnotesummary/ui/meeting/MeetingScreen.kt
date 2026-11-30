@@ -320,7 +320,7 @@ fun MeetingScreen(
 
                 // High-Performance Single-Canvas Waveform Visualizer
                 AudioWaveformVisualizer(
-                    audioLevel = uiState.audioLevel,
+                    audioLevelFlow = viewModel.audioLevel,
                     isRecording = uiState.isRecording,
                     isPaused = uiState.isPaused,
                     modifier = Modifier
@@ -445,6 +445,25 @@ fun MeetingScreen(
             }
         }
     }
+}
+
+/**
+ * High-performance Canvas Audio Waveform Visualizer (StateFlow overload to isolate high-frequency recompositions).
+ */
+@Composable
+fun AudioWaveformVisualizer(
+    audioLevelFlow: kotlinx.coroutines.flow.StateFlow<Float>,
+    isRecording: Boolean,
+    isPaused: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val audioLevel by audioLevelFlow.collectAsState()
+    AudioWaveformVisualizer(
+        audioLevel = audioLevel,
+        isRecording = isRecording,
+        isPaused = isPaused,
+        modifier = modifier
+    )
 }
 
 /**

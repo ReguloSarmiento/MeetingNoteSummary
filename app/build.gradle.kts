@@ -93,6 +93,7 @@ dependencies {
     androidTestImplementation(libs.androidx.runner)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.leakcanary)
     "ksp"(libs.androidx.room.compiler)
     implementation(libs.google.hilt.android)
     "ksp"(libs.google.hilt.compiler)
